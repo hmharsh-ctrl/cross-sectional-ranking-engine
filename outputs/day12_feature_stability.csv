@@ -1,0 +1,12 @@
+,gain_share_mean,shap_share_mean,shap_share_std,rank_mean,rank_std,single_feature_ic_mean,ic_positive_folds,ic_sign_consistent,drop
+mom_12_1,0.144,0.1514,0.0603,3.0,3.0822,0.048,0.8,False,False
+amihud,0.113,0.1462,0.0254,2.4,1.1402,0.0024,0.6,False,False
+ret_1m,0.085,0.1359,0.0394,3.4,1.5166,-0.0297,0.0,True,False
+mom_6_1,0.1385,0.1174,0.0252,3.6,0.8944,0.0402,0.8,False,False
+beta_126,0.1016,0.094,0.054,5.2,3.5637,-0.0263,0.6,False,False
+volchg,0.0582,0.0724,0.0334,7.4,2.881,-0.001,0.4,False,False
+log_adv,0.0749,0.0676,0.0171,7.2,2.1679,-0.0048,0.4,False,False
+mom_3m,0.0551,0.0579,0.0124,8.0,1.8708,0.007,0.6,False,False
+vol_63,0.0937,0.0568,0.0109,7.8,1.3038,-0.0306,0.4,False,False
+dist_52w_high,0.064,0.0552,0.0322,8.4,2.7019,0.0259,0.6,False,True
+downvol_63,0.0718,0.0453,0.0179,9.6,2.1909,-0.0294,0.4,False,True

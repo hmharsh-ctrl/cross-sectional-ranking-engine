@@ -1,0 +1,20 @@
+,lambdarank,lambdarank,lambdarank,blend_ic,blend_ic,blend_ic
+,mean_ic,hit,n_obs,mean_ic,hit,n_obs
+sector,,,,,,
+Automobile and Auto Components,0.0182,0.5294,1124,0.0212,0.5374,1124
+Capital Goods,0.0331,0.5578,1124,0.0406,0.5979,1124
+Chemicals,0.0413,0.5685,1124,0.0375,0.5516,1124
+Construction,0.0469,0.5658,1124,0.05,0.5667,1124
+Construction Materials,-0.0462,0.4354,813,-0.0451,0.4514,813
+Consumer Durables,0.0891,0.6112,1124,0.1057,0.6148,1124
+Consumer Services,0.0508,0.5649,1124,0.0517,0.5552,1124
+Fast Moving Consumer Goods,0.0457,0.5347,1124,0.0325,0.5427,1124
+Financial Services,0.0007,0.5391,1124,0.0175,0.5418,1124
+Healthcare,0.0623,0.6326,1124,0.0493,0.5961,1124
+Information Technology,0.0691,0.6219,1124,0.0605,0.6246,1124
+Metals & Mining,-0.0132,0.4778,1124,0.0019,0.4858,1124
+Oil Gas & Consumable Fuels,0.0001,0.5009,1124,-0.038,0.4386,1124
+Power,0.0453,0.5658,1124,0.063,0.5854,1124
+Realty,0.0181,0.52,1123,0.0043,0.5183,1123
+Services,0.0077,0.4995,1103,0.0078,0.4977,1103
+Telecommunication,0.0369,0.5454,1080,0.0434,0.5241,1080

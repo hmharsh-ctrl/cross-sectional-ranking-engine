@@ -1,0 +1,9 @@
+score,scheme,alpha,guarantee_FDR_le,realised_FDR,mean_FDP_when_selecting,precision_pooled,avg_names_per_date,pct_dates_with_selection,mean_edge_vs_universe
+ens_equal,rolling,0.7,0.3505,0.2938,0.4365,0.553,5.1865,0.6731,0.0328
+ens_equal,rolling,0.8,0.4005,0.3619,0.4502,0.5365,12.9125,0.8038,0.0231
+ens_icweighted,rolling,0.7,0.3505,0.3009,0.4396,0.5633,4.9365,0.6846,0.0299
+ens_icweighted,rolling,0.8,0.4005,0.3608,0.4581,0.5372,13.0885,0.7875,0.0202
+lgb_xendcg,rolling,0.7,0.3505,0.2812,0.4914,0.5502,5.7971,0.5721,0.0153
+lgb_xendcg,rolling,0.8,0.4005,0.3196,0.491,0.5284,14.1644,0.651,0.013
+ens_stack,rolling,0.7,0.3505,0.361,0.5545,0.4948,10.2952,0.651,-0.0119
+ens_stack,rolling,0.8,0.4005,0.3985,0.5424,0.4965,19.6433,0.7346,-0.0108

@@ -1,0 +1,19 @@
+{
+  "features": [
+    "mom_12_1",
+    "mom_6_1",
+    "mom_3m",
+    "ret_1m",
+    "vol_63",
+    "beta_126",
+    "volchg",
+    "amihud",
+    "log_adv"
+  ],
+  "dropped": [
+    "downvol_63",
+    "dist_52w_high"
+  ],
+  "cv_ic_all": 0.006413789223194711,
+  "cv_ic_selected": 0.004985683792953085
+}

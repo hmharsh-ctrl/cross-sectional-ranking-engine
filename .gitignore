@@ -1,0 +1,8 @@
+﻿__pycache__/
+*.pyc
+.env
+*.pem
+*.key
+r_validation/*.csv.gz
+.vscode/
+~$*

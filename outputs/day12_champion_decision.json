@@ -1,0 +1,8 @@
+{
+  "decision": "PROMOTE",
+  "champion": "tuned_pruned",
+  "incumbent": "default",
+  "gate_rule": "better IC, IC-IR, NDCG@10 and net return at 25bps AND paired t(IC difference, non-overlapping) >= 2",
+  "saved_model": "models/lambdarank_v2.joblib (tuned_pruned)",
+  "note": "TEST used once for the gate; no re-tuning on TEST results"
+}

@@ -1,0 +1,9 @@
+scheme,alpha,target_cov,coverage,admit_rate,precision,recall,avg_set_size,sector_cov_min,sector_cov_max
+ens_equal|marginal,0.2,0.8,0.8025,0.7767,0.5028,0.7821,1.5911,0.7561,1.0
+ens_equal|mondrian,0.2,0.8,0.8023,0.7764,0.5029,0.782,1.5902,0.7813,0.8513
+ens_icweighted|marginal,0.2,0.8,0.8022,0.7756,0.503,0.7812,1.5909,0.7693,1.0
+ens_icweighted|mondrian,0.2,0.8,0.8022,0.7755,0.5029,0.7811,1.5904,0.7877,0.8459
+lgb_xendcg|marginal,0.2,0.8,0.8048,0.7539,0.5021,0.7581,1.5989,0.7607,1.0
+lgb_xendcg|mondrian,0.2,0.8,0.8043,0.7534,0.5019,0.7573,1.5979,0.783,0.9442
+ens_stack|marginal,0.2,0.8,0.7954,0.7387,0.4974,0.7358,1.5936,0.7453,1.0
+ens_stack|mondrian,0.2,0.8,0.7951,0.7374,0.4974,0.7346,1.5931,0.7702,0.8229

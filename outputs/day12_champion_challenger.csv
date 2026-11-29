@@ -1,0 +1,7 @@
+challenger,delta_IC,paired_t_IC,better_IC,better_IC_IR,better_NDCG@10,better_net_25bps,decision
+tuned,-0.0048,-0.2558,False,False,True,True,KEEP INCUMBENT
+default_pruned,0.0036,1.8525,True,True,False,True,KEEP INCUMBENT
+tuned_pruned,0.0028,2.5719,True,True,True,True,PROMOTE
+default_rolling,0.0037,1.4419,True,False,True,True,KEEP INCUMBENT
+default_seedavg,-0.0019,-0.3719,False,False,True,True,KEEP INCUMBENT
+ensemble_equal_day11,0.0014,0.424,True,True,True,False,KEEP INCUMBENT

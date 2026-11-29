@@ -1,0 +1,9 @@
+variant,breadth_def,IC,breadth,TC_corr,IR_predicted,IR_realised_net25,implied_TC
+all names,nominal (names x 12),0.0356,5088.0,0.5037,1.2775,0.3977,0.1568
+all names,shortlist (30 x 12),0.0356,360.0,0.5037,0.3398,0.3977,0.5896
+ADV >= 5 crore,nominal (names x 12),0.0343,5052.0,0.5,1.2174,0.4541,0.1865
+ADV >= 5 crore,shortlist (30 x 12),0.0343,360.0,0.5,0.325,0.4541,0.6988
+ADV >= 20 crore,nominal (names x 12),0.0277,4632.0,0.4772,0.9005,0.1197,0.0634
+ADV >= 20 crore,shortlist (30 x 12),0.0277,360.0,0.4772,0.251,0.1197,0.2275
+all names + 2x rank buffer,nominal (names x 12),0.0356,5088.0,0.4919,1.2474,0.8121,0.3202
+all names + 2x rank buffer,shortlist (30 x 12),0.0356,360.0,0.4919,0.3318,0.8121,1.2039

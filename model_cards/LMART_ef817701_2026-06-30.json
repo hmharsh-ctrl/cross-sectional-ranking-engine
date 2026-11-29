@@ -1,0 +1,62 @@
+{
+  "model_id": "LMART_ef817701",
+  "created": "2026-11-22T18:59:38+00:00",
+  "intended_use": "Research shortlist ranking for Indian equities; NOT investment advice; not a price forecast",
+  "universe": "Nifty 500 (today's constituents; survivorship-biased); 475 names in file",
+  "train_period": "2016-01-11 to 2019-12-31",
+  "label": "1 if 21-day forward return beats that day's cross-sectional median",
+  "features": [
+    "mom_12_1",
+    "mom_6_1",
+    "mom_3m",
+    "ret_1m",
+    "vol_63",
+    "downvol_63",
+    "dist_52w_high",
+    "beta_126",
+    "volchg",
+    "amihud",
+    "log_adv"
+  ],
+  "cv": "expanding-window purged CV, embargo 21d; final model fit once on FIT block",
+  "ensemble": "single LightGBM lambdarank (the equal-weight rank blend is evaluated offline in day7.py)",
+  "champion_challenger": "pointwise_reg: IC 0.0202; pointwise_clf: IC 0.0180; pairwise_xgb: IC 0.0244; listwise_lambdarank: IC 0.0271; listwise_xendcg: IC 0.0324; random (reference): IC 0.0009",
+  "oos_metrics": {
+    "mean_ic": 0.0271,
+    "ic_ir": 0.307,
+    "t_nonoverlap": 1.9382,
+    "ndcg@10": 0.3946,
+    "decile_spread": 0.0124,
+    "period": "TEST 2022-02 onward (trained on data up to 2019-12-31)"
+  },
+  "live_metrics": {
+    "eval_window": [
+      "2025-04-23",
+      "2026-05-29"
+    ],
+    "mean_rank_ic": 0.022007188983834903,
+    "ic_ir": 0.2696542094310521,
+    "t_nonoverlap": 1.6707429523263568,
+    "hit_rate": 0.6825396825396826,
+    "skill_flag": "NOT significant (t < 2): treat the ranking as weak evidence"
+  },
+  "calibration": {
+    "method": "Platt refit on trailing 504 labelled dates + split conformal (alpha 0.2) + BH selection (alpha 0.8)",
+    "ece_out_of_time": 0.006,
+    "conformal_coverage_alpha20": 0.7984,
+    "platt_slope_today": 0.0752
+  },
+  "known_limitations": [
+    "Survivorship bias: today's constituents only; free data cannot give historical membership",
+    "Price/volume features only: no point-in-time fundamentals (value, quality, revisions)",
+    "Weak skill: out-of-sample rank IC about 0.03, calibrated probabilities stay within ~0.49-0.52",
+    "A static Platt map fitted on 2020-21 was inverted in 2022+; rolling recalibration is mandatory",
+    "Signal is strongest in liquid-poor / smaller names and weak in financials, metals, oil & gas, construction materials",
+    "Rank autocorrelation ~0.37 at 21 days: high turnover; costs not yet netted in this card",
+    "Model is not refit rolling yet; trained on data up to 2019-12-31"
+  ],
+  "approved_by": "Your Name",
+  "approved_on": "2026-11-22",
+  "code_commit": "no-git-repo",
+  "data_snapshot": "8760f0c92802740e"
+}

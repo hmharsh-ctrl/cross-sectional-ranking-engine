@@ -1,0 +1,11 @@
+{
+  "inference_timestamp": "2026-11-22T18:59:36+00:00",
+  "model_sha8": "ef817701",
+  "calib_window_end": "2026-05-29",
+  "calib_rows": 219279,
+  "platt_slope": 0.07520584995757187,
+  "q_hat": 0.5034814890980359,
+  "alpha_set": 0.2,
+  "alpha_bh": 0.8,
+  "code_commit": "no-git-repo"
+}

@@ -1,0 +1,54 @@
+{
+  "Comment": "Daily cross-sectional scoring pipeline (local twin: agent_pipeline.py). Human approval gate before publish.",
+  "StartAt": "Ingest",
+  "States": {
+    "Ingest": {
+      "Type": "Task", "Resource": "${IngestFnArn}", "ResultPath": "$.ingest",
+      "Retry": [{"ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 3, "BackoffRate": 2.0}],
+      "Next": "QualityGate"
+    },
+    "QualityGate": {
+      "Type": "Task", "Resource": "${DqFnArn}", "ResultPath": "$.dq",
+      "Catch": [{"ErrorEquals": ["DQFail"], "Next": "Halt"}],
+      "Next": "Features"
+    },
+    "Features": {
+      "Type": "Task", "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "${GlueJobName}", "Arguments": {"--RUN_DATE.$": "$.run_date"}},
+      "ResultPath": "$.features", "Next": "PITGate"
+    },
+    "PITGate": {
+      "Type": "Task", "Resource": "${PitFnArn}", "ResultPath": "$.pit",
+      "Catch": [{"ErrorEquals": ["PITFail"], "Next": "Halt"}],
+      "Next": "Score"
+    },
+    "Score": {
+      "Type": "Task", "Resource": "arn:aws:states:::sagemaker:createProcessingJob.sync",
+      "Parameters": {
+        "ProcessingJobName.$": "States.Format('score-{}-{}', $.run_date, $$.Execution.Name)",
+        "RoleArn": "${SageMakerRoleArn}",
+        "AppSpecification": {"ImageUri": "${ScoringImageUri}", "ContainerArguments.$": "States.Array('--run-date', $.run_date)"},
+        "ProcessingResources": {"ClusterConfig": {"InstanceCount": 1, "InstanceType": "ml.m5.xlarge", "VolumeSizeInGB": 30}},
+        "StoppingCondition": {"MaxRuntimeInSeconds": 1800}
+      },
+      "ResultPath": "$.score", "Next": "ComputeIC"
+    },
+    "ComputeIC": {
+      "Type": "Task", "Resource": "${IcFnArn}", "ResultPath": "$.ic", "Next": "ComplianceChecks"
+    },
+    "ComplianceChecks": {
+      "Type": "Task", "Resource": "${ComplianceFnArn}", "ResultPath": "$.compliance",
+      "Comment": "PII scan, lineage check, model card, audit-chain check. Raises ComplianceFail if any gate is red.",
+      "Catch": [{"ErrorEquals": ["ComplianceFail"], "Next": "Halt"}],
+      "Next": "ApprovalGate"
+    },
+    "ApprovalGate": {
+      "Type": "Task", "Resource": "arn:aws:states:::sns:publish.waitForTaskToken",
+      "Parameters": {"TopicArn": "${ApprovalTopicArn}", "Message": {"run_date.$": "$.run_date", "task_token.$": "$$.Task.Token"}},
+      "TimeoutSeconds": 86400, "Catch": [{"ErrorEquals": ["States.Timeout", "States.TaskFailed"], "Next": "Halt"}],
+      "ResultPath": "$.approval", "Next": "Publish"
+    },
+    "Publish": {"Type": "Task", "Resource": "${PublishFnArn}", "End": true},
+    "Halt": {"Type": "Fail", "Error": "PipelineHalted", "Cause": "A data-quality, point-in-time, compliance or approval gate failed"}
+  }
+}

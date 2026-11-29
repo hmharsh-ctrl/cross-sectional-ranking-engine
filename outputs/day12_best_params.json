@@ -1,0 +1,26 @@
+{
+  "best_params": {
+    "learning_rate": 0.023688639503640783,
+    "num_leaves": 61,
+    "min_child_samples": 725,
+    "colsample_bytree": 0.759195090518222,
+    "subsample": 0.4936111842654619,
+    "reg_lambda": 0.26364803038431645,
+    "n_estimators": 80
+  },
+  "default_params": {
+    "learning_rate": 0.03,
+    "num_leaves": 15,
+    "min_child_samples": 300,
+    "colsample_bytree": 0.7,
+    "subsample": 0.7,
+    "reg_lambda": 5.0,
+    "n_estimators": 200
+  },
+  "cv_ic_tuned": 0.006413789223194711,
+  "cv_ic_default": 0.011282684626798616,
+  "lift_over_se": -1.5474563756476767,
+  "stride": 3,
+  "n_trials": 20,
+  "seed": 42
+}

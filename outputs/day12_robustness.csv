@@ -1,0 +1,14 @@
+test,setting,mean_ic,ic_ir,t_nonoverlap,hit,delta_ic_vs_full
+seed,seed 1,0.0332,0.2702,1.5174,0.6254,
+seed,seed 2,0.0333,0.2624,1.5236,0.6192,
+seed,seed 3,0.0319,0.2598,1.4781,0.6423,
+seed,seed 4,0.0274,0.2279,1.1274,0.597,
+seed,seed 5,0.0329,0.2676,1.5043,0.6254,
+ablation,drop momentum,0.0281,0.2729,1.6352,0.6023,-0.0061
+ablation,drop reversal,0.0339,0.26,1.4897,0.6219,-0.0003
+ablation,drop risk,0.0342,0.3083,1.9878,0.6423,0.0
+ablation,drop liquidity,0.0249,0.2087,1.0742,0.6165,-0.0093
+universe,big model on Nifty100 names,0.0175,0.1109,0.8344,0.5614,
+universe,big model on other names,0.0515,0.5567,3.4442,0.7322,
+universe,retrained on Nifty100 only,0.0191,0.1334,0.9475,0.5302,
+horizon,63-day labels,0.0719,0.5555,2.8994,0.6977,

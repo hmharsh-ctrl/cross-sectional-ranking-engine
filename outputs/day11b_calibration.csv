@@ -1,0 +1,5 @@
+score,mean_slope,pct_blocks_negative_slope,ece,corr_score_prob,prob_min,prob_max
+ens_equal,0.1963,0.0,0.0062,0.9675,0.4647,0.5346
+ens_icweighted,0.1896,0.0,0.0064,0.9778,0.4651,0.5348
+lgb_xendcg,0.5345,0.14,0.0071,0.7776,0.4396,0.6052
+ens_stack,0.3301,0.48,0.0103,0.3898,0.4068,0.5671

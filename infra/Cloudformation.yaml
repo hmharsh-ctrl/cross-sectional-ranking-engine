@@ -1,0 +1,274 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Alpha Foundry cross-sectional ranking pipeline (Days 9-10). WRITTEN BUT NOT DEPLOYED - validate with
+  `cfn-lint infra/cloudformation.yaml` and review IAM before any deployment. Region: ap-south-1 (Mumbai).
+
+Parameters:
+  Env: {Type: String, Default: dev, AllowedValues: [dev, prod]}
+  CodeBucket: {Type: String, Description: "Bucket holding lambda zips, the Glue script and the ASL file"}
+  ApproverEmail: {Type: String, Description: "Receives the human-approval request"}
+  ScoringImageUri: {Type: String, Description: "ECR image that runs the scoring step"}
+  DailyCron: {Type: String, Default: "cron(30 12 ? * MON-FRI *)", Description: "18:00 IST, after the market close"}
+
+Resources:
+  DataKey:
+    Type: AWS::KMS::Key
+    Properties:
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - {Sid: AccountAdmin, Effect: Allow, Principal: {AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"}, Action: "kms:*", Resource: "*"}
+
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "af-${Env}-raw-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: "aws:kms", KMSMasterKeyID: !GetAtt DataKey.Arn}
+  CuratedBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "af-${Env}-curated-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: "aws:kms", KMSMasterKeyID: !GetAtt DataKey.Arn}
+  ScoresBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "af-${Env}-scores-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: "aws:kms", KMSMasterKeyID: !GetAtt DataKey.Arn}
+  AuditBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "af-${Env}-audit-${AWS::AccountId}"
+      VersioningConfiguration: {Status: Enabled}
+      ObjectLockEnabled: true
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+  AuditBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AuditBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Sid: CloudTrailAclCheck, Effect: Allow, Principal: {Service: cloudtrail.amazonaws.com}, Action: "s3:GetBucketAcl", Resource: !GetAtt AuditBucket.Arn}
+          - {Sid: CloudTrailWrite, Effect: Allow, Principal: {Service: cloudtrail.amazonaws.com}, Action: "s3:PutObject", Resource: !Sub "${AuditBucket.Arn}/AWSLogs/${AWS::AccountId}/*", Condition: {StringEquals: {"s3:x-amz-acl": "bucket-owner-full-control"}}}
+
+  Trail:                                   # immutable record of every AWS API call
+    Type: AWS::CloudTrail::Trail
+    DependsOn: AuditBucketPolicy
+    Properties:
+      IsLogging: true
+      S3BucketName: !Ref AuditBucket
+      EnableLogFileValidation: true
+      EventSelectors:
+        - ReadWriteType: All
+          IncludeManagementEvents: true
+          DataResources:
+            - {Type: "AWS::S3::Object", Values: [!Sub "${RawBucket.Arn}/", !Sub "${CuratedBucket.Arn}/", !Sub "${ScoresBucket.Arn}/"]}
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput: {Name: !Sub "equity_${Env}"}
+
+  # ---------- least-privilege roles: each can only touch the prefixes it needs ----------
+  GlueRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: glue.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      Policies:
+        - PolicyName: glue-features
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: ["s3:GetObject", "s3:ListBucket"], Resource: [!GetAtt RawBucket.Arn, !Sub "${RawBucket.Arn}/*", !Sub "arn:aws:s3:::${CodeBucket}/glue/*"]}
+              - {Effect: Allow, Action: ["s3:PutObject"], Resource: !Sub "${CuratedBucket.Arn}/features_pit/*"}     # no delete rights
+              - {Effect: Allow, Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: !GetAtt DataKey.Arn}
+              - {Effect: Allow, Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"], Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws-glue/*"}
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: pipeline-lambdas
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: ["s3:GetObject", "s3:ListBucket"], Resource: [!GetAtt RawBucket.Arn, !Sub "${RawBucket.Arn}/*", !GetAtt CuratedBucket.Arn, !Sub "${CuratedBucket.Arn}/*", !GetAtt ScoresBucket.Arn, !Sub "${ScoresBucket.Arn}/*"]}
+              - {Effect: Allow, Action: ["s3:PutObject"], Resource: [!Sub "${RawBucket.Arn}/prices/*", !Sub "${ScoresBucket.Arn}/*"]}
+              - {Effect: Allow, Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: !GetAtt DataKey.Arn}
+  SageMakerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: sagemaker.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      Policies:
+        - PolicyName: scoring
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: ["s3:GetObject", "s3:ListBucket"], Resource: [!GetAtt CuratedBucket.Arn, !Sub "${CuratedBucket.Arn}/*", !Sub "arn:aws:s3:::${CodeBucket}/models/*"]}
+              - {Effect: Allow, Action: ["s3:PutObject"], Resource: !Sub "${ScoresBucket.Arn}/scores/*"}
+              - {Effect: Allow, Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: !GetAtt DataKey.Arn}
+              - {Effect: Allow, Action: ["ecr:GetAuthorizationToken", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], Resource: "*"}
+              - {Effect: Allow, Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"], Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/sagemaker/*"}
+
+  FeatureJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub "af-${Env}-build-pit-features"
+      Role: !GetAtt GlueRole.Arn
+      GlueVersion: "4.0"
+      NumberOfWorkers: 5
+      WorkerType: G.1X
+      Command: {Name: glueetl, PythonVersion: "3", ScriptLocation: !Sub "s3://${CodeBucket}/glue/glue_features_job.py"}
+      DefaultArguments:
+        "--RAW_PATH": !Sub "s3://${RawBucket}/prices/"
+        "--UNIVERSE_PATH": !Sub "s3://${RawBucket}/universe/universe.csv"
+        "--CURATED_PATH": !Sub "s3://${CuratedBucket}/features_pit/"
+        "--RUN_DATE": "1970-01-01"
+        "--enable-continuous-cloudwatch-log": "true"
+
+  ApprovalTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{Protocol: email, Endpoint: !Ref ApproverEmail}]
+
+  IngestFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-ingest"
+      Runtime: python3.12
+      Handler: ingest.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 300
+      MemorySize: 1024
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+      Environment: {Variables: {RAW_BUCKET: !Ref RawBucket}}
+  DqFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-dq-checks"
+      Runtime: python3.12
+      Handler: dq_checks.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 300
+      MemorySize: 1024
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+  PitFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-pit-gate"
+      Runtime: python3.12
+      Handler: pit_gate.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 600
+      MemorySize: 2048
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+  IcFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-ic-report"
+      Runtime: python3.12
+      Handler: ic_report.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 600
+      MemorySize: 2048
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+  ComplianceFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-compliance"
+      Runtime: python3.12
+      Handler: compliance_checks.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 300
+      MemorySize: 1024
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+  PublishFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "af-${Env}-publish"
+      Runtime: python3.12
+      Handler: publish.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 120
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: lambdas/pipeline.zip}
+
+  StateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: states.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      Policies:
+        - PolicyName: orchestrate
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - {Effect: Allow, Action: "lambda:InvokeFunction", Resource: [!GetAtt IngestFn.Arn, !GetAtt DqFn.Arn, !GetAtt PitFn.Arn, !GetAtt IcFn.Arn, !GetAtt ComplianceFn.Arn, !GetAtt PublishFn.Arn]}
+              - {Effect: Allow, Action: ["glue:StartJobRun", "glue:GetJobRun", "glue:BatchStopJobRun"], Resource: !Sub "arn:aws:glue:${AWS::Region}:${AWS::AccountId}:job/${FeatureJob}"}
+              - {Effect: Allow, Action: ["sagemaker:CreateProcessingJob", "sagemaker:DescribeProcessingJob", "sagemaker:StopProcessingJob"], Resource: !Sub "arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:processing-job/*"}
+              - {Effect: Allow, Action: "iam:PassRole", Resource: !GetAtt SageMakerRole.Arn}
+              - {Effect: Allow, Action: "sns:Publish", Resource: !Ref ApprovalTopic}
+              - {Effect: Allow, Action: ["events:PutTargets", "events:PutRule", "events:DescribeRule"], Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/StepFunctionsGetEventsForSageMakerProcessingJobsRule"}
+
+  DailyScoring:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub "af-${Env}-daily-score"
+      RoleArn: !GetAtt StateMachineRole.Arn
+      DefinitionS3Location: {Bucket: !Ref CodeBucket, Key: statemachine/state_machine.asl.json}
+      DefinitionSubstitutions:
+        IngestFnArn: !GetAtt IngestFn.Arn
+        DqFnArn: !GetAtt DqFn.Arn
+        PitFnArn: !GetAtt PitFn.Arn
+        IcFnArn: !GetAtt IcFn.Arn
+        ComplianceFnArn: !GetAtt ComplianceFn.Arn
+        PublishFnArn: !GetAtt PublishFn.Arn
+        GlueJobName: !Ref FeatureJob
+        SageMakerRoleArn: !GetAtt SageMakerRole.Arn
+        ScoringImageUri: !Ref ScoringImageUri
+        ApprovalTopicArn: !Ref ApprovalTopic
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Principal: {Service: events.amazonaws.com}, Action: "sts:AssumeRole"}]}
+      Policies:
+        - PolicyName: start-execution
+          PolicyDocument: {Version: "2012-10-17", Statement: [{Effect: Allow, Action: "states:StartExecution", Resource: !Ref DailyScoring}]}
+  DailyRule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: !Ref DailyCron
+      State: ENABLED
+      Targets:
+        - Id: daily-score
+          Arn: !Ref DailyScoring
+          RoleArn: !GetAtt SchedulerRole.Arn
+          InputTransformer:
+            InputPathsMap: {t: "$.time"}
+            InputTemplate: '{"run_date": "<t>"}'
+
+Outputs:
+  StateMachineArn: {Value: !Ref DailyScoring}
+  ScoresBucketName: {Value: !Ref ScoresBucket}
