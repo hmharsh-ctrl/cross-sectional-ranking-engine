@@ -1,0 +1,8 @@
+{
+  "run_date": "2026-06-30",
+  "original_sha256": "f853bfa3a7df13d7eed2085e56b648eb118caff6e76d75e49d15484de50f68e7",
+  "rerun_sha256": "f853bfa3a7df13d7eed2085e56b648eb118caff6e76d75e49d15484de50f68e7",
+  "byte_identical": true,
+  "rows": 430,
+  "checked_at": "2026-11-29T13:51:58+00:00"
+}
